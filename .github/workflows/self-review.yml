@@ -1,4 +1,7 @@
 # Dogfood: run this repository's own action on its pull requests.
+# Temporarily uses a small local model via Ollama (no API key, nothing leaves the runner)
+# until we have an Anthropic API key. GitHub-hosted runners are CPU-only, so this is slow
+# and the review quality is low: it proves the pipeline works, not that the model is good.
 name: Self review
 
 on:
@@ -14,10 +17,32 @@ jobs:
     # Fork PRs get no secrets on pull_request, so skip them instead of failing.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      ollama:
+        image: ollama/ollama:latest
+        ports:
+          - 11434:11434
+        env:
+          # Ollama's default context is small and it truncates long prompts silently.
+          OLLAMA_CONTEXT_LENGTH: '16384'
+    env:
+      MODEL: qwen2.5-coder:1.5b
     steps:
       - uses: actions/checkout@v6
+
+      - name: Wait for Ollama and pull model
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:11434/api/version && break
+            sleep 2
+          done
+          curl -sf http://localhost:11434/api/pull -d "{\"model\": \"$MODEL\", \"stream\": false}"
+
       - uses: ./
         with:
-          provider: anthropic
-          api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          provider: ollama
+          model: ${{ env.MODEL }}
+          base-url: http://localhost:11434/v1
+          max-diff-bytes: '30000' # keep the prompt inside the context window above
           fail-on-tier: none
