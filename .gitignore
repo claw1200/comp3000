@@ -1,0 +1,6 @@
+node_modules/
+coverage/
+*.sarif
+.env
+.DS_Store
+# dist/ is committed on purpose: GitHub runs the bundled dist/index.js directly.

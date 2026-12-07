@@ -1,0 +1,62 @@
+name: 'AI Security Review'
+description: 'Model-agnostic AI security review of pull requests. Works with Anthropic, OpenAI-compatible APIs, or a local Ollama model.'
+author: 'claw1200'
+
+branding:
+  icon: 'shield'
+  color: 'red'
+
+inputs:
+  provider:
+    description: 'Model provider: "anthropic", "openai" (any OpenAI-compatible API) or "ollama" (local).'
+    required: true
+    default: 'anthropic'
+  model:
+    description: 'Model ID. Defaults per provider: anthropic=claude-opus-5-5, openai=gpt-5, ollama=qwen3-coder.'
+    required: false
+  api-key:
+    description: 'API key for the provider. Not needed for ollama. Pass it from a secret.'
+    required: false
+  base-url:
+    description: 'Override the provider endpoint (for example a self-hosted OpenAI-compatible server). Ollama default: http://localhost:11434/v1'
+    required: false
+  effort:
+    description: 'Reasoning effort for providers that support it: low, medium, high, xhigh or max.'
+    required: false
+    default: 'high'
+  github-token:
+    description: 'Token used to read the PR diff and post the summary comment.'
+    required: false
+    default: ${{ github.token }}
+  fail-on-tier:
+    description: 'Fail the check if a finding at or above this tier is found: exploitable, likely, weakness, informational or none.'
+    required: false
+    default: 'exploitable'
+  post-comment:
+    description: 'Post or update a summary comment on the pull request.'
+    required: false
+    default: 'true'
+  sarif-file:
+    description: 'Path to write SARIF results to. Upload with github/codeql-action/upload-sarif. Leave empty to skip.'
+    required: false
+    default: 'ai-security-review.sarif'
+  max-diff-bytes:
+    description: 'Skip files once the diff sent to the model exceeds this many bytes.'
+    required: false
+    default: '200000'
+  exclude:
+    description: 'Comma-separated glob patterns of paths to leave out of the review.'
+    required: false
+    default: '**/*.lock,**/package-lock.json,**/dist/**,**/vendor/**'
+
+outputs:
+  findings-count:
+    description: 'Number of findings after validation.'
+  highest-tier:
+    description: 'Highest tier found, or "none".'
+  sarif-file:
+    description: 'Path of the SARIF file written, if any.'
+
+runs:
+  using: 'node24'
+  main: 'dist/index.js'

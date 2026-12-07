@@ -1,0 +1,32 @@
+# Copy to .github/workflows/ai-security-review.yml in your repository.
+name: AI security review
+
+on:
+  # Use pull_request, never pull_request_target: the review must not run with
+  # write access or secrets on code from forks.
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write # summary comment
+  security-events: write # SARIF upload to Code Scanning
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - id: review
+        uses: your-org/ai-security-review@v1
+        with:
+          provider: anthropic
+          model: claude-opus-5-5
+          api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          fail-on-tier: likely
+
+      - if: always() && steps.review.outputs.sarif-file != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ steps.review.outputs.sarif-file }}
+          category: ai-security-review

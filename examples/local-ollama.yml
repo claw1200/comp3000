@@ -1,0 +1,36 @@
+# Runs a local model with Ollama. No code or diff leaves the runner.
+# On GitHub-hosted runners this is CPU-only and slow; for real use, point
+# runs-on at a self-hosted runner with a GPU and Ollama already installed.
+name: AI security review (local model)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      ollama:
+        image: ollama/ollama:latest
+        ports:
+          - 11434:11434
+    env:
+      MODEL: qwen3-coder
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Pull model
+        run: |
+          curl -sf http://localhost:11434/api/pull -d "{\"model\": \"$MODEL\", \"stream\": false}"
+
+      - uses: your-org/ai-security-review@v1
+        with:
+          provider: ollama
+          model: ${{ env.MODEL }}
+          base-url: http://localhost:11434/v1
+          fail-on-tier: none
