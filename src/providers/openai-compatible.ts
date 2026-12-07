@@ -42,6 +42,13 @@ export class OpenAICompatibleProvider implements Provider {
       })),
     })
 
+    // Some hosts answer 200 with a non-JSON body (e.g. a retired endpoint's "OK" stub).
+    if (!Array.isArray(res?.choices) || res.choices.length === 0) {
+      throw new Error(
+        `${this.name}: response has no choices; is base-url an OpenAI-compatible endpoint? ` +
+          `Got: ${JSON.stringify(res).slice(0, 200)}`,
+      )
+    }
     const choice = res.choices[0]
     const toolCalls: ChatResponse['toolCalls'] = []
     for (const call of choice?.message.tool_calls ?? []) {
